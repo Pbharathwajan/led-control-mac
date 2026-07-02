@@ -118,7 +118,10 @@ stay within a single smooth range (the app's breathing fades Cyan ⇄ pale-white
 Categories: Rainbow & Solids, Trailing, Streaming, Curtain, Follow Spot, Strobe/Flutter,
 Gradual, Horse Race, Run, Flow, Swab.
 
-Smooth/gentle ones worth trying: `1` Forward Dreaming, `81` Gradual 7 Colors, `161+` Flow.
+> ⚠️ **The name↔index mapping varies by firmware.** The list above comes from the
+> LEDDMX-00 reference and does **not** fully match the LEDDMX-03 test unit (which also
+> deviates on the power bytes and lacks the custom-pattern engine). Treat names as hints
+> and verify indices on your own hardware by eye.
 
 ## Credits
 
