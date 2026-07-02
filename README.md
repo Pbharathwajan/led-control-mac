@@ -19,6 +19,9 @@ directly to the light over CoreBluetooth.
 - 🌡️ **White temperature** slider (warm ↔ cool)
 - ✨ **211 built-in patterns** — the controller's native effects, organised into categories,
   plus Previous / Next / Random and a "Popular" shortlist
+- 🐇 **Pattern speed slider** — drives an undocumented speed command found by probing;
+  one-click "smooth fade" presets pair a gentle pattern with a very low speed for
+  flicker-free on-device crossfades
 - 🎤 **Sound-reactive** (built-in mic) on/off
 - 🌬️ **Custom breathing effect** (host-driven Cyan ⇄ pale-white) — *experimental, see
   [Limitations](#limitations)*
@@ -112,11 +115,13 @@ which sidesteps all of that.
 
 - **Single BLE connection** — the phone app and this app can't both be connected at once.
 - **Host-driven fades can stutter.** Cheap controllers like this one quantize brightness
-  internally with a coarse step near full white, so smoothly *streaming* a fade from the
-  Mac can visibly jump. The breathing effect therefore fades **Cyan ⇄ pale-white** (staying
-  below that step). For perfectly smooth animation, prefer the controller's **built-in
-  patterns** (e.g. *Forward Dreaming*, *Gradual 7 Colors*, *Flow*), which render on-device
-  with no streaming.
+  internally (~32 levels — note the `×32/100` in the protocol), so smoothly *streaming* a
+  fade from the Mac visibly jumps at the quantization steps. The experimental breathing
+  effect fades **Cyan ⇄ pale-white** to stay in a smoother range, but the reliable path is
+  the **"Smooth fades (on-device)" presets**: a gentle built-in pattern (e.g. *Gradual
+  GN/CN*) at very low speed, rendered entirely by the controller.
+- **Native custom patterns don't work on this firmware.** The LEDDMX-00 reference documents
+  a custom color-list + mode engine; all 8 modes were swept on the test unit with no effect.
 - macOS only (though `BLEManager`/`LEDProtocol`/`Patterns` are platform-agnostic and would
   port to an iOS/iPadOS target with a different view).
 

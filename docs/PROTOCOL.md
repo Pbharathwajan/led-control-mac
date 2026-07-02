@@ -69,6 +69,17 @@ Every command is a fixed 8- or 9-byte frame:
 ```
 - `index = 0–210`. `0` = Off. See [Pattern list](#pattern-list).
 
+### Pattern speed — *not in the reference repo*
+```
+7B FF 02 <v> 00 FF FF FF BF
+```
+- `v = 0–100` (0x00–0x64); higher = faster. Applies to the built-in patterns.
+- Discovered by probing command byte `02` (by analogy with the 7E-family speed command)
+  and verified live on the test unit. The LEDDMX-00 reference repo does not document it.
+- **Practical use:** a gentle pattern (e.g. `84` *Gradual GN/CN*) at very low speed gives a
+  smooth on-device crossfade — the reliable alternative to host-streamed fades (see
+  [Brightness quantization](#brightness-quantization-gotcha)).
+
 ### Sound-reactive (mic / EQ)
 ```
 7B FF 0B <eq> 00 FF FF BF
@@ -82,7 +93,9 @@ color slot   7B <pos> 0E FD <R> <G> <B> <size> BF     (pos: 1-based; size: total
 mode         7B FF 13 <mode> FF FF FF FF BF            (modes: GD FD FW FS AC PU FL HO; AC=off)
 direction    7B FF 0D <0=fwd|1=rev> FF FF FF FF BF
 ```
-These produced **no effect** on the test `LEDDMX-03` — likely firmware variation.
+These produced **no effect** on the test `LEDDMX-03` (all 8 mode ordinals swept, both
+command orderings) — likely firmware variation. For custom-ish smooth animation, use a
+built-in pattern plus the [speed command](#pattern-speed--not-in-the-reference-repo) instead.
 
 ## Channel order
 

@@ -10,6 +10,7 @@ struct MenuContentView: View {
     @State private var brightness = 100.0
     @State private var temperature = 50.0
     @State private var patternIndex = 0
+    @State private var patternSpeed = 50.0
     @State private var launchAtLogin = (SMAppService.mainApp.status == .enabled)
 
     private let presets: [(String, Color)] = [
@@ -36,6 +37,9 @@ struct MenuContentView: View {
                 isOn = true; ble.send(LEDProtocol.temperature(Int(v)))
             }
             patternSection
+            sliderRow(icon: "speedometer", value: $patternSpeed, label: "\(Int(patternSpeed))%") { v in
+                ble.send(LEDProtocol.speed(Int(v)))   // pattern speed (built-in effects)
+            }
             effectsSection
             soundSection
             Divider()
@@ -128,18 +132,37 @@ struct MenuContentView: View {
         // so the fade renders smoothly instead of jumping near full white.
         let cyan = (0, 255, 255), paleWhite = (150, 255, 255)
         return Menu {
-            Menu("Breathing  Cyan ⇄ White") {
-                Button("Slow") { ble.startBreathing(from: cyan, to: paleWhite, period: 10) }
-                Button("Medium") { ble.startBreathing(from: cyan, to: paleWhite, period: 6) }
-                Button("Fast") { ble.startBreathing(from: cyan, to: paleWhite, period: 3) }
+            Section("Smooth fades (on-device)") {
+                Button("Green ⇄ Cyan breathe — slow") { smoothPreset(84, speed: 5) }
+                Button("7-color gradual — slow") { smoothPreset(81, speed: 5) }
+                Button("Dreaming — slow") { smoothPreset(1, speed: 5) }
+            }
+            Section("Host-driven (may stutter)") {
+                Menu("Breathing  Cyan ⇄ White") {
+                    Button("Slow") { ble.startBreathing(from: cyan, to: paleWhite, period: 10) }
+                    Button("Medium") { ble.startBreathing(from: cyan, to: paleWhite, period: 6) }
+                    Button("Fast") { ble.startBreathing(from: cyan, to: paleWhite, period: 3) }
+                }
             }
             if ble.effectRunning {
                 Divider()
                 Button("⏹ Stop effect") { ble.stopEffect() }
             }
         } label: {
-            Label(ble.effectRunning ? "Effect running — tap to change" : "Custom effects",
+            Label(ble.effectRunning ? "Effect running — tap to change" : "Effects",
                   systemImage: "wind")
+        }
+    }
+
+    /// Built-in pattern + very low speed: the controller animates it itself, so the
+    /// fade is smooth (host-streamed fades hit the chip's coarse brightness steps).
+    private func smoothPreset(_ index: Int, speed: Int) {
+        isOn = true
+        patternIndex = index
+        patternSpeed = Double(speed)
+        ble.send(LEDProtocol.pattern(index))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            ble.send(LEDProtocol.speed(speed))
         }
     }
 

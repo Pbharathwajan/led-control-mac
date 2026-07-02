@@ -28,6 +28,12 @@ enum LEDProtocol {
         Data([0x7B, 0xFF, 0x03, b(clamp(index, 0, 210)), 0xFF, 0xFF, 0xFF, 0xFF, 0xBF])
     }
 
+    /// Pattern speed 0–100. Not in the LEDDMX-00 reference repo — found by probing
+    /// (command 02, by analogy with the 7E-family) and verified on this unit.
+    static func speed(_ pct: Int) -> Data {
+        Data([0x7B, 0xFF, 0x02, b(clamp(pct, 0, 100)), 0x00, 0xFF, 0xFF, 0xFF, 0xBF])
+    }
+
     static func mic(_ eq: Int) -> Data {
         Data([0x7B, 0xFF, 0x0B, b(eq), 0x00, 0xFF, 0xFF, 0xBF])
     }
