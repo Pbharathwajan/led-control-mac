@@ -113,8 +113,8 @@ stay within a single smooth range (the app's breathing fades Cyan ⇄ pale-white
 
 ## Pattern list
 
-211 patterns, index `0–210` (`0` = Off). Full names are in
-[`swift/Sources/LEDControl/Patterns.swift`](../swift/Sources/LEDControl/Patterns.swift).
+211 patterns, index `0–210` (`0` = Off). The reference name list is in
+[user154lt/LEDDMX-00's `PatternList.kt`](https://github.com/user154lt/LEDDMX-00).
 Categories: Rainbow & Solids, Trailing, Streaming, Curtain, Follow Spot, Strobe/Flutter,
 Gradual, Horse Race, Run, Flow, Swab.
 

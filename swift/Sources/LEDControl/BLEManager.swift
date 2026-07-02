@@ -29,60 +29,12 @@ final class BLEManager: NSObject, ObservableObject {
     }
 
     // MARK: public API
-    /// Manual command — cancels any running software effect first.
     func send(_ data: Data) {
-        stopEffect()
-        rawWrite(data)
-    }
-
-    private func rawWrite(_ data: Data) {
         if let p = peripheral, let c = writeChar, connected {
             p.writeValue(data, for: c, type: .withoutResponse)
         } else {
             if pending.count < 16 { pending.append(data) }
             ensureConnection()
-        }
-    }
-
-    // MARK: software effects (host-driven animation)
-    @Published private(set) var effectRunning = false
-    private var effectTimer: Timer?
-    private var effectElapsed = 0.0
-    private let effectStep = 0.08   // ~12.5 color updates / second
-
-    /// Smoothly breathe between two colors with the given full-cycle period (seconds).
-    /// Endpoints are chosen to stay within the controller's smooth range (it has a coarse
-    /// brightness step near full white), and we only write on an actual color change so
-    /// redundant packets can't make the strip re-latch (which looked like flicker).
-    func startBreathing(from a: (Int, Int, Int), to b: (Int, Int, Int), period: Double) {
-        stopEffect()
-        rawWrite(LEDProtocol.power(true))
-        effectElapsed = 0
-        effectRunning = true
-        status = "Breathing effect"
-        var lastRGB: (r: Int, g: Int, b: Int)? = nil
-        let timer = Timer(timeInterval: effectStep, repeats: true) { [weak self] _ in
-            guard let self = self else { return }
-            self.effectElapsed += self.effectStep
-            // sine-eased 0→1→0, starting at color a
-            let phase = (sin(2 * Double.pi * self.effectElapsed / period - Double.pi / 2) + 1) / 2
-            let r = Int((Double(a.0) + (Double(b.0) - Double(a.0)) * phase).rounded())
-            let g = Int((Double(a.1) + (Double(b.1) - Double(a.1)) * phase).rounded())
-            let bl = Int((Double(a.2) + (Double(b.2) - Double(a.2)) * phase).rounded())
-            if r != lastRGB?.r || g != lastRGB?.g || bl != lastRGB?.b {
-                lastRGB = (r, g, bl)
-                self.rawWrite(LEDProtocol.color(r, g, bl))
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        effectTimer = timer
-    }
-
-    func stopEffect() {
-        if effectTimer != nil { effectTimer?.invalidate(); effectTimer = nil }
-        if effectRunning {
-            effectRunning = false
-            status = connected ? "Connected" : status
         }
     }
 

@@ -9,8 +9,6 @@ struct MenuContentView: View {
     @State private var color = Color(red: 1, green: 0.4, blue: 0)
     @State private var brightness = 100.0
     @State private var temperature = 50.0
-    @State private var patternIndex = 0
-    @State private var patternSpeed = 50.0
     @State private var launchAtLogin = (SMAppService.mainApp.status == .enabled)
 
     private let presets: [(String, Color)] = [
@@ -36,11 +34,6 @@ struct MenuContentView: View {
             sliderRow(icon: "thermometer.medium", value: $temperature, label: "\(Int(temperature))%") { v in
                 isOn = true; ble.send(LEDProtocol.temperature(Int(v)))
             }
-            patternSection
-            sliderRow(icon: "speedometer", value: $patternSpeed, label: "\(Int(patternSpeed))%") { v in
-                ble.send(LEDProtocol.speed(Int(v)))   // pattern speed (built-in effects)
-            }
-            effectsSection
             soundSection
             Divider()
             footer
@@ -108,66 +101,6 @@ struct MenuContentView: View {
         }
     }
 
-    private var patternSection: some View {
-        Menu {
-            Button("◀︎ Previous") { setPattern(patternIndex - 1) }
-            Button("Next ▶︎") { setPattern(patternIndex + 1) }
-            Button("🎲 Random") { setPattern(Int.random(in: 1..<Patterns.all.count)) }
-            Divider()
-            ForEach(Patterns.categories, id: \.name) { cat in
-                Menu(cat.name) {
-                    ForEach(cat.indices, id: \.self) { i in
-                        Button("\(i)  \(Patterns.all[i])") { setPattern(i) }
-                    }
-                }
-            }
-        } label: {
-            Label(patternIndex == 0 ? "Patterns" : "Pattern \(patternIndex): \(Patterns.all[patternIndex])",
-                  systemImage: "sparkles")
-        }
-    }
-
-    private var effectsSection: some View {
-        // Pale-white end (R=150) stays below the controller's coarse brightness step,
-        // so the fade renders smoothly instead of jumping near full white.
-        let cyan = (0, 255, 255), paleWhite = (150, 255, 255)
-        return Menu {
-            // Pattern names vary by firmware (this unit doesn't fully match the reference
-            // table), so presets are labeled by index — pick whichever looks best.
-            Section("Smooth & slow (on-device)") {
-                Button("Slow fade — pattern 84") { smoothPreset(84, speed: 5) }
-                Button("Slow fade — pattern 81") { smoothPreset(81, speed: 5) }
-                Button("Slow fade — pattern 1") { smoothPreset(1, speed: 5) }
-            }
-            Section("Host-driven (may stutter)") {
-                Menu("Breathing  Cyan ⇄ White") {
-                    Button("Slow") { ble.startBreathing(from: cyan, to: paleWhite, period: 10) }
-                    Button("Medium") { ble.startBreathing(from: cyan, to: paleWhite, period: 6) }
-                    Button("Fast") { ble.startBreathing(from: cyan, to: paleWhite, period: 3) }
-                }
-            }
-            if ble.effectRunning {
-                Divider()
-                Button("⏹ Stop effect") { ble.stopEffect() }
-            }
-        } label: {
-            Label(ble.effectRunning ? "Effect running — tap to change" : "Effects",
-                  systemImage: "wind")
-        }
-    }
-
-    /// Built-in pattern + very low speed: the controller animates it itself, so the
-    /// fade is smooth (host-streamed fades hit the chip's coarse brightness steps).
-    private func smoothPreset(_ index: Int, speed: Int) {
-        isOn = true
-        patternIndex = index
-        patternSpeed = Double(speed)
-        ble.send(LEDProtocol.pattern(index))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            ble.send(LEDProtocol.speed(speed))
-        }
-    }
-
     private var soundSection: some View {
         HStack {
             Label("Sound reactive", systemImage: "waveform").font(.callout)
@@ -195,13 +128,6 @@ struct MenuContentView: View {
     }
 
     // MARK: helpers
-    private func setPattern(_ i: Int) {
-        let n = Patterns.all.count
-        patternIndex = ((i % n) + n) % n
-        isOn = true
-        ble.send(LEDProtocol.pattern(patternIndex))
-    }
-
     private func rgb(from color: Color) -> (Int, Int, Int) {
         let ns = NSColor(color).usingColorSpace(.sRGB) ?? .white
         return (Int((ns.redComponent * 255).rounded()),

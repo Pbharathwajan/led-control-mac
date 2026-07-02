@@ -17,17 +17,15 @@ directly to the light over CoreBluetooth.
 - 🎨 **Color** — native macOS color picker + 12 preset swatches
 - ☀️ **Brightness** slider (0–100%)
 - 🌡️ **White temperature** slider (warm ↔ cool)
-- ✨ **211 built-in patterns** — the controller's native effects, organised into categories,
-  plus Previous / Next / Random and a "Popular" shortlist
-- 🐇 **Pattern speed slider** — drives an undocumented speed command found by probing;
-  one-click "smooth fade" presets pair a gentle pattern with a very low speed for
-  flicker-free on-device crossfades
 - 🎤 **Sound-reactive** (built-in mic) on/off
-- 🌬️ **Custom breathing effect** (host-driven Cyan ⇄ pale-white) — *experimental, see
-  [Limitations](#limitations)*
 - 🔄 **Auto-connect & auto-reconnect** in the background
 - 🚀 **Launch at login** toggle
 - Menubar-only (no Dock icon), fully **local**, no account required
+
+The UI is deliberately minimal — the controls above are the ones this hardware executes
+reliably. The controller's built-in patterns and speed command are fully documented in
+[`docs/PROTOCOL.md`](docs/PROTOCOL.md) if you want to drive them yourself; the app doesn't
+expose them because the pattern name↔index table varies between firmware revisions.
 
 ## Requirements
 
@@ -59,8 +57,8 @@ appears in the menubar. (You can also open `swift/Package.swift` in Xcode and ju
 ## Usage
 
 Click the 💡 menubar icon for a panel with Power, Color (+ swatches), Brightness, White
-Temperature, Patterns, a Custom-effects menu, Sound-reactive, Launch-at-login, Reconnect,
-and Quit. The status dot shows the live connection state.
+Temperature, Sound-reactive, Launch-at-login, Reconnect, and Quit. The status dot shows
+the live connection state.
 
 ---
 
@@ -73,9 +71,8 @@ swift/Sources/LEDControl/
 │                           (not lazily on first menu open)
 ├── BLEManager.swift      – CoreBluetooth central: scans for the LEDDMX peripheral
 │                           (by cached UUID, else name prefix), connects, discovers
-│                           FFE0/FFE1, writes command frames; plus the breathing engine
+│                           FFE0/FFE1, writes command frames
 ├── LEDProtocol.swift     – pure functions that build the 7B…BF command frames
-├── Patterns.swift        – the 211 built-in pattern names + category grouping
 └── MenuContentView.swift – the SwiftUI menubar UI
 ```
 
@@ -114,16 +111,16 @@ which sidesteps all of that.
 ## Limitations
 
 - **Single BLE connection** — the phone app and this app can't both be connected at once.
-- **Host-driven fades can stutter.** Cheap controllers like this one quantize brightness
-  internally (~32 levels — note the `×32/100` in the protocol), so smoothly *streaming* a
-  fade from the Mac visibly jumps at the quantization steps. The experimental breathing
-  effect fades **Cyan ⇄ pale-white** to stay in a smoother range, but the reliable path is
-  the **"Smooth fades (on-device)" presets**: a gentle built-in pattern (e.g. *Gradual
-  GN/CN*) at very low speed, rendered entirely by the controller.
+- **No pattern/effect UI.** The controller has 211 built-in patterns plus a speed command
+  (both documented in [`docs/PROTOCOL.md`](docs/PROTOCOL.md)), but the pattern name↔index
+  table varies between firmware revisions, and host-*streamed* animation stutters because
+  the chip quantizes brightness internally (~32 levels — note the `×32/100` in the
+  protocol). Rather than ship controls that behave unpredictably, the app sticks to the
+  universally reliable commands.
 - **Native custom patterns don't work on this firmware.** The LEDDMX-00 reference documents
   a custom color-list + mode engine; all 8 modes were swept on the test unit with no effect.
-- macOS only (though `BLEManager`/`LEDProtocol`/`Patterns` are platform-agnostic and would
-  port to an iOS/iPadOS target with a different view).
+- macOS only (though `BLEManager`/`LEDProtocol` are platform-agnostic and would port to an
+  iOS/iPadOS target with a different view).
 
 ## Credits
 
