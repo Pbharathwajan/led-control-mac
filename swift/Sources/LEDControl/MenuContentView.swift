@@ -132,10 +132,12 @@ struct MenuContentView: View {
         // so the fade renders smoothly instead of jumping near full white.
         let cyan = (0, 255, 255), paleWhite = (150, 255, 255)
         return Menu {
-            Section("Smooth fades (on-device)") {
-                Button("Green ⇄ Cyan breathe — slow") { smoothPreset(84, speed: 5) }
-                Button("7-color gradual — slow") { smoothPreset(81, speed: 5) }
-                Button("Dreaming — slow") { smoothPreset(1, speed: 5) }
+            // Pattern names vary by firmware (this unit doesn't fully match the reference
+            // table), so presets are labeled by index — pick whichever looks best.
+            Section("Smooth & slow (on-device)") {
+                Button("Slow fade — pattern 84") { smoothPreset(84, speed: 5) }
+                Button("Slow fade — pattern 81") { smoothPreset(81, speed: 5) }
+                Button("Slow fade — pattern 1") { smoothPreset(1, speed: 5) }
             }
             Section("Host-driven (may stutter)") {
                 Menu("Breathing  Cyan ⇄ White") {
